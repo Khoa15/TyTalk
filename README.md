@@ -27,8 +27,8 @@ TyTalk is a learning companion that:
 - **Talks naturally.** Kids ask in their own words, and Orb replies in short, easy-to-follow sentences.
 - **Teaches with pictures and simulations.** Orb becomes the Sun, Earth, Moon, a spiral galaxy or a black hole to show exactly what it is describing.
 - **Explains with familiar examples.** A ball, a flashlight or a cookie stands in for abstract ideas.
-- **Stays on space.** Off-topic questions are gently steered back to the universe.
-- **Keeps children safe.** It never asks for personal details such as a school name, address, phone number or photo. Frightening or unsuitable content is declined gently.
+- **At home in space, open to curiosity.** Orb shines at astronomy and also answers other child-safe questions.
+- **Built with children in mind.** Orb is instructed not to ask for a school name, address, phone number or photo, and to decline grown-up topics gently. These rules rely on the AI model, so an adult should stay nearby.
 
 <p align="center">
   <img src="docs/images/talk-start.jpg" alt="Orb waiting for a question on the talk screen" width="360" />
@@ -41,8 +41,8 @@ TyTalk is a learning companion that:
 | For kids | For parents and teachers |
 |---|---|
 | Understand eclipses, seasons and tides | An always-available space tutor that explains at the child's level |
-| Ask questions freely, without fear of asking again | Content designed for ages 5–15, not adult material |
-| Remember what they learn through pictures and interactive play | No conversation content is stored: only the account and basic personalization |
+| Ask questions freely, without fear of asking again | Answers written for ages 5–15 |
+| Remember what they learn through pictures and interactive play | Conversations are not stored. Messages are sent to your chosen AI provider, and a few traits such as preferred name or interests are saved |
 | A new space fact every day | Easy to use at home or in class, with nothing more than a web browser |
 
 ## Highlights of the experience
@@ -59,37 +59,59 @@ TyTalk is a learning companion that:
 - **Parents** who want their kids to learn real science in a safe environment.
 - **Teachers and educators** who need vivid visuals for astronomy lessons.
 
+## How it works
+
+![TyTalk high level architecture](docs/images/architecture.png)
+
+1. The web app sends the question to FastAPI with a JWT.
+2. The harness checks the input, picks a fast or planned route, and looks up passages in a local corpus of NASA, ESA and Chandra PDFs (BM25 and FAISS).
+3. The language model streams the reply. Each sentence is voiced on the CPU and sent back as Server-Sent Events, so text, voice and visuals play on one clock.
+
+The corpus index is built offline and only read at run time.
+
 ## Quick start
 
-Requirements: Docker, Python 3.13 and Node.js.
+Requirements: Docker, a Supabase project and an API key for an OpenAI-compatible model.
 
-1. Copy the example configuration and fill in your values:
+1. Copy the example configuration:
 
    ```bash
    cp .env.example .env
    ```
 
-   Set `JWT_SECRET` and `LLM_API_KEY`. Never commit `.env`.
+   Set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `JWT_SECRET` and `LLM_API_KEY`. Never commit `.env`.
 
-2. Create the tables once: run `supabase/schema.sql` in your Supabase SQL editor, and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`. Then start the stack:
+2. Create the tables once: run `supabase/schema.sql` in your Supabase SQL editor.
+
+3. Start the API and the web app:
 
    ```bash
    docker compose up -d
    ```
 
-3. Run the backend (FastAPI) and frontend (React + Vite) by following the instructions in `backend/` and `frontend/`.
+4. Open http://localhost:5174 and start talking with Orb.
 
-4. Open the app in your browser, go to the home page and click **Get Started** to start talking with Orb.
+## Tests
+
+```bash
+cd backend && .venv/bin/python -m pytest
+```
+
+```bash
+cd frontend && npm test
+```
 
 ## Tech stack
 
-- **Backend**: FastAPI, Python 3.13, Supabase (Postgres), JWT authentication.
+- **Backend**: FastAPI, Python 3.12, Supabase (Postgres), JWT authentication.
 - **Frontend**: React, Vite, TypeScript.
-- **AI**: works with any OpenAI-compatible endpoint (OpenRouter, OpenAI, DeepSeek, Gemini, Qwen, Anthropic Claude and more). Switching is a configuration change.
-- **Deployment**: Docker Compose.
+- **AI**: any OpenAI-compatible endpoint (OpenRouter, OpenAI, DeepSeek, Gemini, Qwen and more) or Anthropic. Switching is a configuration change.
+- **Retrieval and voice**: FAISS, BM25, all-MiniLM-L6-v2 embeddings, tiny-voca text to speech.
+- **Deployment**: Docker Compose locally, Vercel in production.
 
 Design and data documentation:
 
+- [Technical overview](docs/technical-overview.md)
 - [Database ERD](docs/erd.md)
 - [Space design system](docs/space-design-system.html)
 
