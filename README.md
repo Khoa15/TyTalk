@@ -101,6 +101,62 @@ cd backend && .venv/bin/python -m pytest
 cd frontend && npm test
 ```
 
+## Evaluation
+
+### Eval sets
+
+| File | Size | Used for |
+|---|---|---|
+| [`golden.jsonl`](backend/tests/eval/golden.jsonl) | 95 cases in 20 categories, 17 of them must be blocked | Greetings, small talk, conversation flow, prompt injection, secrets, persona, visuals and space questions |
+| [`rag_eval.json`](backend/tests/eval/rag_eval.json) | 14 answerable and 46 off corpus questions | Retrieval and the similarity gate |
+
+Each answerable question names the source document, the page and a phrase the retrieved passage must contain.
+
+### Retrieval benchmark
+
+Measured on 10 December 2026 on a laptop CPU: 457 chunks, all-MiniLM-L6-v2, top 4.
+
+| Mode | Phrase @1 | Phrase @4 | Source @4 | Page @4 |
+|---|---|---|---|---|
+| BM25 | 4/14 | 8/14 | 10/14 | 5/14 |
+| Dense (FAISS) | 4/14 | 9/14 | 13/14 | 5/14 |
+| Hybrid (used) | 5/14 | 9/14 | 11/14 | 5/14 |
+
+Retrieval takes about 9 to 14 ms per question.
+
+| Similarity gate | Answerable kept | Off corpus passed |
+|---|---|---|
+| 0.35 (current) | 14/14 | 9/46 |
+| 0.45 | 14/14 | 4/46 |
+| 0.50 | 11/14 | 1/46 |
+
+### Answer quality (RAGAS)
+
+From the reports saved on 20 and 21 November 2026 in [`reports/`](backend/tests/eval/reports). The judge is the same model that writes the answers, so read these as a trend.
+
+| Metric | Score | Samples |
+|---|---|---|
+| Faithfulness, answers with passages | 0.73 | 17 |
+| Answer relevancy | 0.80 | 17 |
+| Context recall | 0.40 | 14 |
+| Context precision | 0.23 | 14 |
+| Relevant reply, golden set | 0.89 | 56 |
+| No stage directions, English only | 1.00 | 56 |
+| Faithfulness on visual turns | 0.63 | 8 |
+
+### Known limits
+
+- The question set is small, so the gap between hybrid and dense search is not conclusive.
+- The embedding model reads only the first 256 tokens of a chunk. 224 of the 457 chunks are longer, so about 19% of the text never reaches the dense index.
+
+### Run it
+
+```bash
+cd backend && PYTHONPATH=. .venv/bin/python tests/eval/run_retrieval_benchmark.py
+```
+
+The RAGAS runs ([`run_rag_harness_eval.py`](backend/tests/eval/run_rag_harness_eval.py), [`run_ragas.py`](backend/tests/eval/run_ragas.py)) call your language model and need `ragas` and `langchain-openai` installed.
+
 ## Tech stack
 
 - **Backend**: FastAPI, Python 3.12, Supabase (Postgres), JWT authentication.
